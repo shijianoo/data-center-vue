@@ -151,10 +151,9 @@ onMounted(async () => {
             </template>
           </el-table-column>
           <el-table-column prop="expectedCount" label="应收数据量" align="right" min-width="110" />
-          <el-table-column prop="receivedCount" label="实收数据量" align="right" min-width="110" />
-          <el-table-column prop="validCount" label="有效数据量" align="right" min-width="110" />
           <el-table-column prop="missingCount" label="缺失数据量" align="right" min-width="110" />
-          <el-table-column prop="duplicateCount" label="重复数据量" align="right" min-width="110" />
+          <el-table-column prop="receivedCount" label="实收数据量" align="right" min-width="110" />
+
           <el-table-column label="获取率" align="center" min-width="110">
             <template #default="scope">
               <el-tag :type="scope.row.acquisitionRate >= 0.9 ? 'success' : 'warning'">
@@ -162,6 +161,7 @@ onMounted(async () => {
               </el-tag>
             </template>
           </el-table-column>
+          <el-table-column prop="validCount" label="有效数据量" align="right" min-width="110" />
           <el-table-column label="有效率" align="center" min-width="110">
             <template #default="scope">
               <el-tag :type="scope.row.validityRate >= 0.9 ? 'success' : 'danger'">

@@ -1,5 +1,7 @@
 import type { PageResult } from "../common/type"
 import type {
+  BatchAutoReviewRequest,
+  BatchAutoReviewResult,
   BatchStationParameterBindings,
   IngestionMessageModel,
   MaintenancePeriod,
@@ -35,6 +37,11 @@ export function updateStation(stationId: number, data: SaveStationCommand) {
 /** 删除站点。 */
 export function deleteStation(stationId: number) {
   return ecoClient.delete(`/stations/${encodeURIComponent(stationId)}`)
+}
+
+/** 运行指定站点的指定参数组的自动审核。 */
+export function runStationParameterGroupsAutoReview(stationId: number, parameterGroupId: number, data: BatchAutoReviewRequest) {
+  return ecoClient.post<BatchAutoReviewResult>(`/stations/${encodeURIComponent(stationId)}/parameter-groups/${parameterGroupId}/auto-review/run`, data)
 }
 
 /** 查询站点参数组。 */

@@ -5,6 +5,7 @@ import { Download } from "@element-plus/icons-vue"
 import dayjs from "dayjs"
 import { useUserStore } from "@/pinia/stores/user"
 import { exportMeasurements, getApiErrorMessage, queryMeasurementAutoReviewResult, queryMeasurements, updateEffectiveValue } from "../apis"
+import AutoReviewDialog from "../components/AutoReviewDialog.vue"
 import QueryFilter from "../components/QueryFilter.vue"
 import { useProjectOptions } from "../composables/useProjectOptions"
 import { autoReviewLabels, autoReviewTagType, displayIngestionSource, displayMeasurementValue, displayParameterLabel, displayTime, getWholeDayRange, ingestionSourceTagType, toDayEndIso, toDayStartIso } from "../utils"
@@ -18,6 +19,7 @@ const granularity = ref<Granularity>("Raw")
 const result = ref<MeasurementTableResult>()
 const loading = ref(false)
 const exporting = ref(false)
+const autoReviewDialogVisible = ref(false)
 const detailVisible = ref(false)
 const detailCell = ref<MeasurementTableCell>()
 const detailColumn = ref<MeasurementTableColumn>()
@@ -301,6 +303,12 @@ function scrollToBottom() {
         <el-button :icon="Download" :loading="exporting" @click="exportFile">
           导出
         </el-button>
+        <el-button
+          v-if="userStore.isPlatformUser"
+          @click="autoReviewDialogVisible = true"
+        >
+          自动审核
+        </el-button>
       </template>
     </QueryFilter>
 
@@ -389,6 +397,17 @@ function scrollToBottom() {
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 平台用户发起自动审核对话框 -->
+    <AutoReviewDialog
+      v-if="userStore.isPlatformUser"
+      v-model="autoReviewDialogVisible"
+      :station-id="stationId"
+      :group-id="groupId"
+      :stations="stations"
+      :default-date-range="dateRange"
+      @success="search"
+    />
   </div>
 </template>
 

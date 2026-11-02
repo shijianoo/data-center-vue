@@ -146,4 +146,24 @@ export interface StationParameterGroupAutoReviewResult {
   updatedCount: number
 }
 
+/** 对站点参数组执行历史自动审核的时间范围 */
+export interface BatchAutoReviewRequest {
+  /** 开始时间，包含 */
+  from: string
+  /** 结束时间，不包含 */
+  to: string
+}
+
+/** 一次批量重审的处理计数 */
+export interface BatchAutoReviewResult {
+  /** 已审核数量 */
+  reviewedCount: string
+  /** 失败数量 */
+  failedCount: string
+  /** 错误数量 */
+  errorCount: string
+  /** 跳过数量 */
+  skippedPointCount: string
+}
+
 export type { ParameterDefinition }

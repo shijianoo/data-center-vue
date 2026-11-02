@@ -6,7 +6,7 @@ import { useUserStore } from "@/pinia/stores/user"
 import { getApiErrorMessage, queryMeasurementReview, saveBatchManualReview, saveManualReview } from "../apis"
 import QueryFilter from "../components/QueryFilter.vue"
 import { useProjectOptions } from "../composables/useProjectOptions"
-import { displayMeasurementValue, displayParameterLabel, displayTime, getWholeDayRange, manualReviewLabels, toDayEndIso, toDayStartIso } from "../utils"
+import { autoReviewLabels, displayMeasurementValue, displayParameterLabel, displayTime, getWholeDayRange, manualReviewLabels, toDayEndIso, toDayStartIso } from "../utils"
 
 const props = defineProps<{
   level: 1 | 2 | 3
@@ -89,6 +89,12 @@ function handleSelectionChange(rows: any[]) {
 /** 判断数据点是否符合可审核/查看条件。 */
 function canReview(cell: MeasurementReviewCell | null) {
   return Boolean(cell?.pointId)
+}
+
+/** 判断数据点是否处于自动审核异常状态（仅平台用户可见，且状态为未通过或规则异常） */
+function isAutoReviewAbnormal(cell: MeasurementReviewCell | null | undefined): boolean {
+  if (!userStore.isPlatformUser) return false
+  return cell?.autoReviewStatus === "Failed" || cell?.autoReviewStatus === "Error"
 }
 
 /** 动态计算表格单元格的 class，根据 reviewStatus 显示对应背景色 */
@@ -321,8 +327,20 @@ onMounted(async () => {
         </el-table-column>
         <el-table-column v-for="column in columns" :key="column.code" :prop="column.code" :label="displayParameterLabel(column)" align="left" width="130">
           <template #default="scope">
-            <div v-if="scope.row.values[column.code]" class="cell-value">
-              {{ displayMeasurementValue(scope.row.values[column.code], column) }}
+            <div v-if="scope.row.values[column.code]" class="audit-cell-container">
+              <span class="cell-value">
+                {{ displayMeasurementValue(scope.row.values[column.code], column) }}
+              </span>
+              <el-tooltip
+                v-if="userStore.isPlatformUser && isAutoReviewAbnormal(scope.row.values[column.code])"
+                :content="`自动审核：${autoReviewLabels[scope.row.values[column.code].autoReviewStatus] || scope.row.values[column.code].autoReviewStatus}`"
+                placement="top"
+              >
+                <span
+                  class="auto-review-dot"
+                  :class="`auto-review-dot--${scope.row.values[column.code].autoReviewStatus?.toLowerCase()}`"
+                />
+              </el-tooltip>
             </div>
             <span v-else class="empty-cell">—</span>
           </template>
@@ -401,6 +419,30 @@ onMounted(async () => {
 }
 .empty-cell {
   color: var(--el-text-color-placeholder);
+}
+.audit-cell-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  width: 100%;
+}
+.auto-review-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  cursor: help;
+  vertical-align: middle;
+
+  &--failed {
+    background-color: var(--el-color-danger);
+  }
+
+  &--error {
+    background-color: var(--el-color-warning);
+  }
 }
 :deep(.cell-unreviewed) {
   background-color: var(--el-fill-color-light) !important;
