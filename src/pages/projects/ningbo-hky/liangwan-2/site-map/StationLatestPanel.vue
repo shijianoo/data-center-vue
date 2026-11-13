@@ -34,6 +34,18 @@ const trackDateRange = ref<[Date, Date]>([from, to])
 
 function displayValue(value?: string, unit?: string) {
   if (value == null || value === "") return "—"
+
+  // 尝试解析为数字
+  const num = Number(value)
+
+  // 如果是有效数字且包含小数部分
+  if (!Number.isNaN(num) && value.includes(".")) {
+    const [_, decimalPart] = value.split(".")
+    // 只有当小数位数超过 4 位时才截断/四舍五入
+    if (decimalPart.length > 4) {
+      value = num.toFixed(4)
+    }
+  }
   return unit ? `${value} ${unit}` : value
 }
 </script>
@@ -91,10 +103,7 @@ function displayValue(value?: string, unit?: string) {
       <template v-else>
         <section v-for="group in displayParameterGroups" :key="group.ParameterGroupId" class="data-section">
           <div class="section-head">
-            <span>{{ group.parameterGroupName }}</span>
-            <small v-if="group.observedAt">
-              最新 {{ formatHybridAgo(group.observedAt) }}
-            </small>
+            <span>{{ group.parameterGroupName }}</span>、
           </div>
 
           <div v-if="!group.parameters?.length" class="section-empty">
@@ -104,6 +113,9 @@ function displayValue(value?: string, unit?: string) {
             <div v-for="param in group.parameters" :key="param.code" class="field-item">
               <span>{{ param.name }}</span>
               <strong>{{ displayValue(param.value, param.unit) }}</strong>
+              <span v-if="param.observedAt">
+                {{ formatHybridAgo(param.observedAt) }}
+              </span>
             </div>
           </div>
         </section>
@@ -216,6 +228,7 @@ function displayValue(value?: string, unit?: string) {
   strong {
     display: block;
     margin-top: 4px;
+    margin-bottom: 4px;
     color: #0f172a;
     font-size: 15px;
   }

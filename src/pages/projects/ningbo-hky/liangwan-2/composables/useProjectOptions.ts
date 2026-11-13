@@ -1,6 +1,7 @@
 import type { ParameterDefinition, Station, StationParameterGroup } from "../types"
 import { ElMessage } from "element-plus"
 import { computed, ref } from "vue"
+import { useUserStore } from "@/pinia/stores/user"
 import { getApiErrorMessage, getParameterDefinitions, getStationParameterGroups, getStations } from "../apis"
 
 /**
@@ -8,6 +9,7 @@ import { getApiErrorMessage, getParameterDefinitions, getStationParameterGroups,
  * 页面只需调用 loadStations，并在站点变化时调用 loadStationGroups。
  */
 export function useProjectOptions() {
+  const userStore = useUserStore()
   const stations = ref<Station[]>([])
   const parameterDefinitions = ref<ParameterDefinition[]>([])
   const stationGroups = ref<StationParameterGroup[]>([])
@@ -22,7 +24,16 @@ export function useProjectOptions() {
     optionsLoading.value = true
     try {
       const { data } = await getStations()
-      stations.value = data.items ?? []
+      let filteredStations = data.items ?? []
+
+      if (!userStore.isPlatformUser) {
+        filteredStations = filteredStations.filter(station => station.code !== "26300")
+      }
+
+      stations.value = userStore.user?.userName === "hm-ceshi"
+        ? filteredStations.filter(station => station.code.startsWith("NBA") || station.code.startsWith("LQ"))
+        : filteredStations
+
       return stations.value
     } catch (error) {
       ElMessage.error(getApiErrorMessage(error, "站点加载失败"))

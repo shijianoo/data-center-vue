@@ -113,6 +113,8 @@ export interface LatestParameterValue {
   unit?: string
   /** 参数值 */
   value?: string
+  /** 观测日期 */
+  observedAt: string
 }
 
 /** 一个参数组在同一业务时刻的最新快照 */
@@ -156,6 +158,8 @@ export interface DataRateRequest {
   parameterGroupId?: number
   /** 有效人工审核状态列表。 */
   validManualReviewStatuses?: string[]
+  /** 有效率审核依据；未传默认按人工审核。 */
+  validityBasis?: "Manual" | "Auto"
   /** 统计方式；Direct 为直接统计全部数据点，TimeSlot 为仅统计周期时间槽起点的数据 */
   calculationMode: CalculationMode
   /** 站点参数组主键。 */
@@ -196,6 +200,8 @@ export interface CreateDataRateExportRequest {
   parameterGroupId?: number
   /** 有效人工审核状态列表。 */
   validManualReviewStatuses?: string[]
+  /** 有效率审核依据；未传默认按人工审核。 */
+  validityBasis?: "Manual" | "Auto"
   /** 统计方式；Direct 为直接统计全部数据点，TimeSlot 为仅统计周期时间槽起点的数据 */
   calculationMode: CalculationMode
   /** 站点参数组主键。 */

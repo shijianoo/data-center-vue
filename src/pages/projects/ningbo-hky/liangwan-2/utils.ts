@@ -26,7 +26,7 @@ export function displayIngestionSource(source?: IngestionSource | string | null)
 }
 
 /** 仅平台用户可见的内部系统/运维类参数组关键词。 */
-export const INTERNAL_SYSTEM_GROUP_KEYWORDS = ["系统", "GPS", "太阳能"]
+export const INTERNAL_SYSTEM_GROUP_KEYWORDS = ["系统", "GPS", "太阳能", "营养盐-原始"]
 
 /**
  * 判断指定参数组名称在当前用户身份下是否可见。
@@ -216,7 +216,10 @@ export function displayMeasurementValue(
 
   if (column.code === "waterQualityGrade" || column.dataType === "Enum" || column.isDerived) {
     return displayWaterQualityGrade(cell)
+  } else if (column.code === "HY0206") {
+    return (cell.numericValue! / 1000).toFixed(3)
   }
+
   if (typeof column.decimalPlaces === "number" && column.decimalPlaces >= 0) {
     const numericValue = cell.numericValue ?? Number(cell.valueText)
     if (Number.isFinite(numericValue)) return Number(numericValue).toFixed(column.decimalPlaces)

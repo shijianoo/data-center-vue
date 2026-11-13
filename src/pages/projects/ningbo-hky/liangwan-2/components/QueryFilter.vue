@@ -69,6 +69,16 @@ function handleTabChange(value: import("element-plus").TabPaneName) {
     emit("search")
   })
 }
+
+const minDate = new Date(2026, 8, 1)
+
+/// 禁用hm-ceshi能选择的时间范围
+function disabledDate(time: any) {
+  if (userStore.user?.userName === "hm-ceshi") {
+    return time.getTime() < minDate.getTime()
+  }
+  return false
+}
 </script>
 
 <template>
@@ -110,6 +120,7 @@ function handleTabChange(value: import("element-plus").TabPaneName) {
         end-placeholder="结束日期"
         range-separator="至"
         :clearable="false"
+        :disabled-date="disabledDate"
         @update:model-value="emit('update:dateRange', $event)"
       />
     </el-form-item>

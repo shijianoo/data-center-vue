@@ -50,6 +50,7 @@ async function search() {
       from: toDayStartIso(dateRange.value[0]),
       to: toNextDayStartIso(dateRange.value[1]),
       calculationMode: "Direct",
+      validityBasis: "Auto",
       excludeMaintenancePeriods: excludeMaintenancePeriods.value
     })
     rows.value = data ?? []
@@ -81,6 +82,7 @@ async function exportData() {
       from: toDayStartIso(dateRange.value[0]),
       to: toNextDayStartIso(dateRange.value[1]),
       calculationMode: "Direct",
+      validityBasis: "Auto",
       excludeMaintenancePeriods: excludeMaintenancePeriods.value,
       fileName
     })
@@ -103,6 +105,16 @@ onMounted(async () => {
   const list = await loadStations()
   if (list[0]) stationId.value = list[0].id
 })
+
+const minDate = new Date(2026, 8, 1)
+
+/// 禁用hm-ceshi能选择的时间范围
+function disabledDate(time: any) {
+  if (userStore.user?.userName === "hm-ceshi") {
+    return time.getTime() < minDate.getTime()
+  }
+  return false
+}
 </script>
 
 <template>
@@ -120,7 +132,7 @@ onMounted(async () => {
           </el-select>
         </el-form-item>
         <el-form-item label="时间范围">
-          <el-date-picker v-model="dateRange" type="daterange" format="YYYY-MM-DD" :clearable="false" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" />
+          <el-date-picker :disabled-date="disabledDate" v-model="dateRange" type="daterange" format="YYYY-MM-DD" :clearable="false" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" />
         </el-form-item>
         <el-form-item>
           <el-checkbox v-model="excludeMaintenancePeriods">

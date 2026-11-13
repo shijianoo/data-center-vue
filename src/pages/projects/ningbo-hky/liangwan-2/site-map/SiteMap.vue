@@ -5,6 +5,7 @@ import maplibregl from "maplibre-gl"
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue"
 import MapStyleSwitcher from "@/common/components/MapStyleSwitcher/index.vue"
 import { maplibreStyle } from "@/common/utils/tianditu-constants"
+import { useUserStore } from "@/pinia/stores/user.ts"
 import { createCirclePolygon } from "../../liangwan-1/DeviceLocation/map-utils"
 import { createMarkerEl } from "../../liangwan-1/DeviceLocation/marker"
 import { getApiErrorMessage, getStationLatestMeasurements, getStationMap, getStationTrajectory } from "../apis"
@@ -26,6 +27,7 @@ interface LocatedStation {
   waterQualityGrade?: string
 }
 
+const userStore = useUserStore()
 const mapContainer = ref<HTMLElement>()
 const map = shallowRef<maplibregl.Map | null>(null)
 const markerMap = shallowRef(new Map<number, maplibregl.Marker>())
@@ -42,7 +44,13 @@ async function loadStations() {
   loading.value = true
   try {
     const { data } = await getStationMap()
-    locatedStations.value = data.map((item) => {
+    let filteredStations = data ?? []
+
+    if (!userStore.isPlatformUser) {
+      filteredStations = filteredStations.filter(station => station.station.code !== "26300")
+    }
+
+    locatedStations.value = filteredStations.map((item) => {
       const hasLatest
         = item.latestCoordinates?.longitude != null && Number(item.latestCoordinates.longitude) !== 0
       return {

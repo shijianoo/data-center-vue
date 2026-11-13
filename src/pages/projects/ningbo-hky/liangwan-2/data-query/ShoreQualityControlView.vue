@@ -3,6 +3,7 @@ import type { QualityControlDataRecord } from "../types"
 import { Search } from "@element-plus/icons-vue"
 import { ElMessage } from "element-plus"
 import { computed, onMounted, ref, watch } from "vue"
+import { useUserStore } from "@/pinia/stores/user"
 import { getApiErrorMessage, queryQualityControlData } from "../apis"
 import { useProjectOptions } from "../composables/useProjectOptions"
 import { displayTime, getWholeDayRange, toDayEndIso, toDayStartIso } from "../utils"
@@ -15,6 +16,8 @@ const dateRange = ref<[Date, Date]>(getWholeDayRange())
 const loading = ref(false)
 const optionsLoading = ref(false)
 const records = ref<QualityControlDataRecord[]>([])
+
+const userStore = useUserStore()
 
 /** 仅展示 MN/编码为 NBA 开头的站点 */
 const nbaStations = computed(() => {
@@ -102,6 +105,16 @@ onMounted(async () => {
     optionsLoading.value = false
   }
 })
+
+const minDate = new Date(2026, 8, 1)
+
+/// 禁用hm-ceshi能选择的时间范围
+function disabledDate(time: any) {
+  if (userStore.user?.userName === "hm-ceshi") {
+    return time.getTime() < minDate.getTime()
+  }
+  return false
+}
 </script>
 
 <template>
@@ -132,6 +145,7 @@ onMounted(async () => {
       <el-form-item label="时间范围">
         <el-date-picker
           v-model="dateRange"
+          :disabled-date="disabledDate"
           type="daterange"
           format="YYYY-MM-DD"
           start-placeholder="开始日期"
