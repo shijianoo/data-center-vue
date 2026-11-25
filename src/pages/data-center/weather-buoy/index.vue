@@ -5,14 +5,14 @@ import { selectDateRange } from "@/common/composables/useDateRangeSelector"
 import { useSerialNumberSelection } from "@/common/hooks/useSerialNumberSelection"
 import { formatDateTime } from "@/common/utils/datetime"
 import { buildDownloadUrl, downloadFile } from "@/common/utils/download"
-import { API_BASE_URL, getWeatherBuoyData } from "./apis"
+import { API_BASE_URL, getWeatherBuoyDataNew } from "./apis"
 
 // 状态指示器辅助函数
-function getStatusClass(status: string | undefined, inverse = false) {
+function getStatusClass(status: string | undefined | boolean, inverse = false) {
   if (inverse) {
-    return status === "0" ? "status-danger" : "status-success"
+    return status === false ? "status-danger" : "status-success"
   }
-  return status === "0" ? "status-success" : "status-danger"
+  return status === false ? "status-success" : "status-danger"
 }
 
 const deviceModelId = "019b4a4f-95fb-7d31-aefe-1abd8a2776f1"
@@ -28,7 +28,7 @@ async function fetchBuoyData() {
   try {
     if (selectedDevice.value) {
       dataLoading.value = true
-      const res = await getWeatherBuoyData(selectedDevice.value.serialNumber!, pageIndex.value, pageSize.value)
+      const res = await getWeatherBuoyDataNew(selectedDevice.value.serialNumber!, pageIndex.value, pageSize.value)
       buoyData.value = res.data?.results || []
       total.value = res.data?.totalCount || 0
       ElMessage.success("查询成功")
@@ -85,7 +85,7 @@ async function handleDownload() {
     end: dateRange.endDate
   }
 
-  const url = buildDownloadUrl(`${API_BASE_URL}/WeatherBuoy/Dowload`, params)
+  const url = buildDownloadUrl(`${API_BASE_URL}/WeatherBuoy/DowloadNew`, params)
   downloadFile(url)
 }
 </script>
@@ -344,42 +344,42 @@ async function handleDownload() {
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.airPressureSensorStatus)"
-                :title="`气压传感器状态: ${scope.row.airPressureSensorStatus === '0' ? '正常' : '异常'}`"
+                :title="`气压传感器状态: ${scope.row.airPressureSensorStatus === false ? '正常' : '异常'}`"
               >AP</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.airTemperatureSensorStatus)"
-                :title="`气温传感器状态: ${scope.row.airTemperatureSensorStatus === '0' ? '正常' : '异常'}`"
+                :title="`气温传感器状态: ${scope.row.airTemperatureSensorStatus === false ? '正常' : '异常'}`"
               >AT</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.seaTemperatureSalinity20CMSensorStatus)"
-                :title="`20cm海温/盐度传感器状态: ${scope.row.seaTemperatureSalinity20CMSensorStatus === '0' ? '正常' : '异常'}`"
+                :title="`20cm海温/盐度传感器状态: ${scope.row.seaTemperatureSalinity20CMSensorStatus === false ? '正常' : '异常'}`"
               >STSS</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.windSpeedWindDirectionSensorStatus)"
-                :title="`风向/风速传感器状态: ${scope.row.windSpeedWindDirectionSensorStatus === '0' ? '正常' : '异常'}`"
+                :title="`风向/风速传感器状态: ${scope.row.windSpeedWindDirectionSensorStatus === false ? '正常' : '异常'}`"
               >WIND</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.skinTemperatureSensorStatus)"
-                :title="`红外皮温传感器状态: ${scope.row.skinTemperatureSensorStatus === '0' ? '正常' : '异常'}`"
+                :title="`红外皮温传感器状态: ${scope.row.skinTemperatureSensorStatus === false ? '正常' : '异常'}`"
               >IST</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.seaTemperature25CMSensorStatus)"
-                :title="`25cm海温传感器状态: ${scope.row.seaTemperature25CMSensorStatus === '0' ? '正常' : '异常'}`"
+                :title="`25cm海温传感器状态: ${scope.row.seaTemperature25CMSensorStatus === false ? '正常' : '异常'}`"
               >STA</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.seaTemperature30CMSensorStatus)"
-                :title="`30cm海温传感器状态: ${scope.row.seaTemperature30CMSensorStatus === '0' ? '正常' : '异常'}`"
+                :title="`30cm海温传感器状态: ${scope.row.seaTemperature30CMSensorStatus === false ? '正常' : '异常'}`"
               >STB</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.waterSailStatus)"
-                :title="`水帆附着状态: ${scope.row.waterSailStatus === '0' ? '正常' : '异常'}`"
+                :title="`水帆附着状态: ${scope.row.waterSailStatus === false ? '正常' : '异常'}`"
               >WS</span>
             </div>
 
@@ -389,42 +389,42 @@ async function handleDownload() {
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.startStatus)"
-                :title="`程序状态: ${scope.row.startStatus === '0' ? '正常' : '异常'}`"
+                :title="`程序状态: ${scope.row.startStatus === false ? '正常' : '异常'}`"
               >START</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.watchdogStatus)"
-                :title="`看门狗状态: ${scope.row.watchdogStatus === '0' ? '正常' : '异常'}`"
+                :title="`看门狗状态: ${scope.row.watchdogStatus === false ? '正常' : '异常'}`"
               >WDOG</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.buoyImmersionStatus50, true)"
-                :title="`50分浮标浸没状态: ${scope.row.buoyImmersionStatus50 === '0' ? '浸没' : '正常'}`"
+                :title="`50分浮标浸没状态: ${scope.row.buoyImmersionStatus50 === false ? '浸没' : '正常'}`"
               >WE0</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.buoyImmersionStatus40, true)"
-                :title="`40分浮标浸没状态: ${scope.row.buoyImmersionStatus40 === '0' ? '浸没' : '正常'}`"
+                :title="`40分浮标浸没状态: ${scope.row.buoyImmersionStatus40 === false ? '浸没' : '正常'}`"
               >WE1</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.buoyImmersionStatus30, true)"
-                :title="`30分浮标浸没状态: ${scope.row.buoyImmersionStatus30 === '0' ? '浸没' : '正常'}`"
+                :title="`30分浮标浸没状态: ${scope.row.buoyImmersionStatus30 === false ? '浸没' : '正常'}`"
               >WE2</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.buoyImmersionStatus20, true)"
-                :title="`20分浮标浸没状态: ${scope.row.buoyImmersionStatus20 === '0' ? '浸没' : '正常'}`"
+                :title="`20分浮标浸没状态: ${scope.row.buoyImmersionStatus20 === false ? '浸没' : '正常'}`"
               >WE3</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.buoyImmersionStatus10, true)"
-                :title="`10分浮标浸没状态: ${scope.row.buoyImmersionStatus10 === '0' ? '浸没' : '正常'}`"
+                :title="`10分浮标浸没状态: ${scope.row.buoyImmersionStatus10 === false ? '浸没' : '正常'}`"
               >WE4</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.buoyImmersionStatus00, true)"
-                :title="`00分浮标浸没状态: ${scope.row.buoyImmersionStatus00 === '0' ? '浸没' : '正常'}`"
+                :title="`00分浮标浸没状态: ${scope.row.buoyImmersionStatus00 === false ? '浸没' : '正常'}`"
               >WE5</span>
             </div>
 
@@ -439,12 +439,12 @@ async function handleDownload() {
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.attitudeValidStatus)"
-                :title="`姿态数据有效状态: ${scope.row.attitudeValidStatus === '0' ? '正常' : '异常'}`"
+                :title="`姿态数据有效状态: ${scope.row.attitudeValidStatus === false ? '正常' : '异常'}`"
               >ATTI_Valid</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.attitudeReceiveStatus)"
-                :title="`姿态数据接收状态: ${scope.row.attitudeReceiveStatus === '0' ? '正常' : '异常'}`"
+                :title="`姿态数据接收状态: ${scope.row.attitudeReceiveStatus === false ? '正常' : '异常'}`"
               >ATTI_Rx</span>
             </div>
 
@@ -458,12 +458,12 @@ async function handleDownload() {
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.gnssDataValidStatus)"
-                :title="`GNSS数据有效状态: ${scope.row.gnssDataValidStatus === '0' ? '正常' : '异常'}`"
+                :title="`GNSS数据有效状态: ${scope.row.gnssDataValidStatus === false ? '正常' : '异常'}`"
               >Posi</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.gnssCheckTimeValidStatus)"
-                :title="`GNSS校时数据有效状态: ${scope.row.gnssCheckTimeValidStatus === '0' ? '正常' : '异常'}`"
+                :title="`GNSS校时数据有效状态: ${scope.row.gnssCheckTimeValidStatus === false ? '正常' : '异常'}`"
               >ChkDT</span>
             </div>
 
@@ -473,12 +473,12 @@ async function handleDownload() {
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.alarm00Status)"
-                :title="`00分报警状态: ${scope.row.alarm00Status === '0' ? '正常' : '异常'}`"
+                :title="`00分报警状态: ${scope.row.alarm00Status === false ? '正常' : '异常'}`"
               >IS0</span>
               <span
                 class="status-indicator"
                 :class="getStatusClass(scope.row.alarm30Status)"
-                :title="`30分报警状态: ${scope.row.alarm30Status === '0' ? '正常' : '异常'}`"
+                :title="`30分报警状态: ${scope.row.alarm30Status === false ? '正常' : '异常'}`"
               >IS1</span>
             </div>
           </template>

@@ -26,3 +26,7 @@ export function deleteCard(id: string) {
 export function getWeatherBuoyData(deviceId: string, pageIndex: number, pageSize: number) {
   return axios.get(`${API_BASE_URL}/WeatherBuoy/PagedData?deviceId=${deviceId}&pageIndex=${pageIndex}&pageSize=${pageSize}`)
 }
+
+export function getWeatherBuoyDataNew(deviceId: string, pageIndex: number, pageSize: number) {
+  return axios.get(`${API_BASE_URL}/WeatherBuoy/PagedDataNew?deviceId=${deviceId}&pageIndex=${pageIndex}&pageSize=${pageSize}`)
+}
