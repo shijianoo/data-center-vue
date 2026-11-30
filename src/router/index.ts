@@ -32,9 +32,27 @@ export const tenantRoutes: RouteRecordRaw = {
       component: () => import("@/pages/projects/ProjectEntry.vue")
     },
     {
+      path: "projects/:projectKey/tracks",
+      name: "ProjectTracks",
+      component: () => import("@/pages/tracks/TracksEntry.vue"),
+      meta: {
+        title: "运动轨迹",
+        hidden: true
+      }
+    },
+    {
       path: "projects/:projectKey/devices/:deviceCode",
       name: "Device",
       component: () => import("@/pages/devices/DeviceEntry.vue")
+    },
+    {
+      path: "projects/:projectKey/devices/:deviceCode/tracks",
+      name: "DeviceTracks",
+      component: () => import("@/pages/tracks/TracksEntry.vue"),
+      meta: {
+        title: "设备运动轨迹",
+        hidden: true
+      }
     },
     {
       path: "projects/:projectKey/devices/:deviceCode/history",

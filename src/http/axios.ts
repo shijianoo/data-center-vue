@@ -91,6 +91,10 @@ function createInstance() {
       }
     },
     (error) => {
+      // 主动取消的请求直接静默透传，不弹错误提示
+      if (axios.isCancel(error)) {
+        return Promise.reject(error)
+      }
       // status 是 HTTP 状态码
       const status = get(error, "response.status")
       const message = get(error, "response.data.message")

@@ -19,8 +19,6 @@ const displayTitle = computed(() => device.displayName || device.deviceName || d
 
 const monitorItems = ref<MonitorItem[]>([])
 const latestDataTime = ref<string | undefined>(undefined)
-const lon = ref(0)
-const lat = ref(0)
 
 async function fetchLatestData() {
   try {
@@ -38,12 +36,8 @@ async function fetchLatestData() {
         { label: "电池", value: data.data.ubatt, unit: "V" }
       ]
       latestDataTime.value = data.data.time
-      lon.value = data.data.lon
-      lat.value = data.data.lat
       console.log("设备最新数据", data.data)
     } else {
-      lon.value = 0
-      lat.value = 0
       console.log("设备没有数据")
     }
   } catch (error) {
@@ -109,8 +103,8 @@ watch(() => device.deviceCode, () => {
           ]"
         />
         <DeviceLocation
-          :longitude="lon"
-          :latitude="lat"
+          :device-code="device.deviceCode"
+          :track-path="`${route.path}/tracks`"
         />
       </div>
     </div>

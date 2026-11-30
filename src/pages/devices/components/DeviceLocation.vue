@@ -1,46 +1,96 @@
 <script lang="ts" setup>
+import type { LatestLocation } from "@/common/apis/location"
+import dayjs from "dayjs"
+import { getLatestLocationApi } from "@/common/apis/location"
+import { formatHybridAgo } from "@/common/utils/datetime"
+
 const props = defineProps<{
-  longitude: number
-  latitude: number
+  deviceCode: string
+  trackPath?: string
 }>()
 
-/** 地图实例 */
+/** 海上浮标默认采用省级/海区级宏观缩放级别，保留周边陆地与海区参照 */
+const OCEAN_OVERVIEW_ZOOM = 4
+
+const mapContainer = ref<HTMLElement | null>(null)
+const loading = ref(false)
+const location = ref<LatestLocation | null>(null)
+
 let map: any = null
-/** 标记点 */
 let marker: any = null
 
-// 监听坐标变化
-watch(() => [props.longitude, props.latitude], ([lng, lat]) => {
-  if (!lng || !lat) return
-  const T = window.T
-  if (map === null) {
-    map = new T.Map("device-location-map")
-  }
+const formattedTime = computed(() =>
+  location.value ? dayjs(location.value.time).format("YYYY-MM-DD HH:mm:ss") : ""
+)
+const relativeTime = computed(() =>
+  location.value ? formatHybridAgo(location.value.time) : ""
+)
 
-  const lng_lat = new T.LngLat(lng, lat)
-  if (marker === null) {
-    marker = new T.Marker(lng_lat)
+/** 根据最新定位坐标初始化天地图（含比例尺与缩放控件）并更新标记 */
+function renderMapMarker(loc: LatestLocation | null) {
+  const T = window.T
+  if (!loc || !mapContainer.value || !T) return
+
+  if (!map) {
+    map = new T.Map(mapContainer.value)
+    if (T.Control?.Scale) map.addControl(new T.Control.Scale())
+    if (T.Control?.Zoom) map.addControl(new T.Control.Zoom())
+  }
+  const lngLat = new T.LngLat(loc.longitude, loc.latitude)
+  if (!marker) {
+    marker = new T.Marker(lngLat)
     map.addOverLay(marker)
   } else {
-    marker.setLngLat(lng_lat)
+    marker.setLngLat(lngLat)
   }
-  map.centerAndZoom(lng_lat, 9)
-})
+  map.centerAndZoom(lngLat, OCEAN_OVERVIEW_ZOOM)
+}
+
+/** 请求设备最新经纬度并渲染到地图 */
+async function loadLatestLocation(code: string) {
+  if (!code) {
+    location.value = null
+    return
+  }
+  loading.value = true
+  try {
+    const { data } = await getLatestLocationApi(code)
+    location.value = data
+    await nextTick()
+    renderMapMarker(data)
+  } catch {
+    location.value = null
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => loadLatestLocation(props.deviceCode))
+watch(() => props.deviceCode, code => loadLatestLocation(code))
 </script>
 
 <template>
   <div class="card device-location-card">
     <div class="card-header">
-      设备位置
+      <span>设备位置</span>
+      <router-link v-if="trackPath" :to="trackPath" class="track-entry">
+        查看轨迹
+      </router-link>
     </div>
-    <div class="card-body">
-      <div id="device-location-map" class="map-container" />
-      <div class="no-data" v-if="longitude === 0 && latitude === 0">
+    <div v-loading="loading" class="card-body">
+      <div ref="mapContainer" class="map-container" />
+      <div v-if="!loading && !location" class="no-data">
         暂无设备位置信息
       </div>
     </div>
     <div class="map-footer">
-      <i class="fas fa-map-pin" /> E {{ longitude || 0 }}, N {{ latitude || 0 }}
+      <span>
+        <i class="fas fa-map-pin" />
+        {{ location ? `${location.longitude.toFixed(4)}°E, ${location.latitude.toFixed(4)}°N` : "暂无定位坐标" }}
+      </span>
+      <time v-if="formattedTime" class="location-time" :title="formattedTime">
+        {{ relativeTime || formattedTime }}
+      </time>
     </div>
   </div>
 </template>
@@ -57,6 +107,9 @@ watch(() => [props.longitude, props.latitude], ([lng, lat]) => {
   height: 100%;
 
   .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     flex-shrink: 0;
     height: 50px;
     padding: 16px 20px;
@@ -74,17 +127,14 @@ watch(() => [props.longitude, props.latitude], ([lng, lat]) => {
 
     .no-data {
       position: absolute;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      right: 0;
+      inset: 0;
       color: var(--text-sub);
       font-size: 14px;
       background: white;
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 999;
+      z-index: 10;
     }
   }
 }
@@ -100,7 +150,11 @@ watch(() => [props.longitude, props.latitude], ([lng, lat]) => {
 }
 
 .map-footer {
-  padding: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
   font-size: 13px;
   color: var(--text-sub);
   border-top: 1px solid var(--border);
@@ -109,6 +163,23 @@ watch(() => [props.longitude, props.latitude], ([lng, lat]) => {
   i {
     color: var(--primary);
     margin-right: 4px;
+  }
+
+  .location-time {
+    font-size: 12px;
+    color: #94a3b8;
+    cursor: default;
+  }
+}
+
+.track-entry {
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
   }
 }
 </style>

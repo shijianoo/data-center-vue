@@ -115,6 +115,14 @@ const backPath = computed<string | null>(() => {
 
   const homePath = `/console/${tenantKey}`
 
+  // 轨迹是项目/设备的一个视图，返回对应实体详情，不跨层返回。
+  if (route.name === "DeviceTracks" && projectKey && deviceCode) {
+    return `${homePath}/projects/${projectKey}/devices/${deviceCode}`
+  }
+  if (route.name === "ProjectTracks" && projectKey) {
+    return `${homePath}/projects/${projectKey}`
+  }
+
   // 历史层（/history 及其子路径）→ 返回设备层
   if (inHistory && deviceCode && projectKey) {
     const projectPath = `${homePath}/projects/${projectKey}`
@@ -142,6 +150,8 @@ const backPath = computed<string | null>(() => {
 })
 
 const backTitle = computed(() => {
+  if (route.name === "DeviceTracks") return "返回设备页"
+  if (route.name === "ProjectTracks") return "返回项目页"
   const { projectKey, deviceCode, inHistory } = pathContext.value
   if (inHistory) return "返回设备页"
   if (deviceCode) return "返回项目页"
@@ -302,6 +312,7 @@ function handleBack() {
 
   .nav-right {
     flex-shrink: 0;
+    gap: 8px;
   }
 
   .desktop-only {
