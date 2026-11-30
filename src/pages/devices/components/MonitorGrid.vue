@@ -3,7 +3,7 @@ import type { Device } from "@/common/apis/devices/type"
 
 export interface MonitorItem {
   label: string
-  value: string | number
+  value: string | number | null | undefined
   unit?: string
 }
 
@@ -11,6 +11,10 @@ const props = defineProps<{
   device: Device
   items: MonitorItem[]
 }>()
+
+function isEmptyValue(val: MonitorItem["value"]): boolean {
+  return val === null || val === undefined || val === ""
+}
 </script>
 
 <template>
@@ -36,7 +40,12 @@ const props = defineProps<{
             {{ item.label }}
           </div>
           <div class="monitor-val">
-            {{ item.value }} <span v-if="item.unit" class="monitor-unit">{{ item.unit }}</span>
+            <template v-if="!isEmptyValue(item.value)">
+              {{ item.value }} <span v-if="item.unit" class="monitor-unit">{{ item.unit }}</span>
+            </template>
+            <template v-else>
+              --
+            </template>
           </div>
         </div>
       </div>

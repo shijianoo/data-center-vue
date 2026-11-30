@@ -55,6 +55,7 @@ export interface Device extends Entity<string> {
   extra?: DeviceExtra
   modelNumber?: string
   modelName?: string
+  properties?: Record<string, any>
   upgradeTasks?: DeviceUpgrade[]
 }
 
