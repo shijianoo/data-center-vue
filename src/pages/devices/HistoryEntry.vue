@@ -20,6 +20,10 @@ const pageMap: Record<string, any> = {
     loader: () => import("./SOB10v1t1/History.vue"),
     loadingComponent: AsyncLoading
   }),
+  SOB24: defineAsyncComponent({
+    loader: () => import("./SOB24v1t1/History.vue"),
+    loadingComponent: AsyncLoading
+  }),
   NotFound: defineAsyncComponent({
     loader: () => import("./NotFound.vue"),
     loadingComponent: AsyncLoading
