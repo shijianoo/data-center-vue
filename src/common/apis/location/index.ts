@@ -1,34 +1,14 @@
+import type {
+  BatchLocationHistoryQuery,
+  LatestLocation,
+  LocationHistoryQuery,
+  LocationPoint,
+  RawBatchHistoryLocationMap,
+  RawBatchLatestLocationMap,
+  RawHistoryLocation,
+  RawLatestLocation
+} from "./type"
 import { dataCenterRequest } from "@/http/axios"
-
-export interface RawLatestLocation {
-  id: string
-  time: string
-  lon: number
-  lat: number
-}
-
-export interface RawHistoryLocation {
-  time: string
-  lon: number
-  lat: number
-}
-
-export interface LocationPoint {
-  time: string
-  longitude: number
-  latitude: number
-}
-
-export interface LatestLocation extends LocationPoint {
-  deviceCode: string
-}
-
-export interface LocationHistoryQuery {
-  deviceCode: string
-  start: string
-  end: string
-  window?: string
-}
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -90,6 +70,27 @@ export function normalizeTrackPoints(payload: unknown): LocationPoint[] {
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
 }
 
+/** 规范化批量最新位置字典 */
+export function normalizeBatchLatestLocations(payload: unknown): Record<string, LatestLocation> {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return {}
+  const result: Record<string, LatestLocation> = {}
+  for (const [code, item] of Object.entries(payload as RawBatchLatestLocationMap)) {
+    const normalized = normalizeLatestLocation(item, code)
+    if (normalized) result[code] = normalized
+  }
+  return result
+}
+
+/** 规范化批量历史轨迹字典 */
+export function normalizeBatchHistoryLocations(payload: unknown): Record<string, LocationPoint[]> {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return {}
+  const result: Record<string, LocationPoint[]> = {}
+  for (const [code, rows] of Object.entries(payload as RawBatchHistoryLocationMap)) {
+    result[code] = normalizeTrackPoints(rows)
+  }
+  return result
+}
+
 /** 使用 Haversine 公式计算轨迹相邻采样点的累计球面漂移距离（单位：km） */
 export function calcTrackDistanceKm(points: LocationPoint[]): number {
   if (points.length < 2) return 0
@@ -109,7 +110,7 @@ export function calcTrackDistanceKm(points: LocationPoint[]): number {
   return Number(totalKm.toFixed(1))
 }
 
-/** 获取指定设备当前最新的经纬度位置 */
+/** 获取单台设备当前最新的经纬度位置 */
 export function getLatestLocationApi(deviceCode: string, signal?: AbortSignal) {
   return dataCenterRequest<ApiResponseData<RawLatestLocation | null>>({
     url: "/location/latest",
@@ -122,7 +123,20 @@ export function getLatestLocationApi(deviceCode: string, signal?: AbortSignal) {
   }))
 }
 
-/** 获取指定设备在时间区间内的历史轨迹点 */
+/** 批量获取多台设备当前最新的经纬度位置（返回以 deviceCode 为 key 的字典） */
+export function getBatchLatestLocationsApi(deviceCodes: string[], signal?: AbortSignal) {
+  return dataCenterRequest<ApiResponseData<RawBatchLatestLocationMap>>({
+    url: "/location/batch-latest",
+    method: "post",
+    data: deviceCodes,
+    ...(signal ? { signal } : {})
+  }).then(response => ({
+    ...response,
+    data: normalizeBatchLatestLocations(response.data)
+  }))
+}
+
+/** 获取单台设备在时间区间内的历史轨迹点 */
 export function getLocationHistoryApi(query: LocationHistoryQuery, signal?: AbortSignal) {
   const window = query.window ?? resolveTrackWindow(query.start, query.end)
   return dataCenterRequest<ApiResponseData<RawHistoryLocation[]>>({
@@ -141,19 +155,21 @@ export function getLocationHistoryApi(query: LocationHistoryQuery, signal?: Abor
   }))
 }
 
-/**
- * 批量获取多台设备的最新位置映射表。
- * 后续后端提供批量接口（如 /location/latest/batch）时，仅需替换此函数内部请求即可。
- */
-export async function fetchLatestLocationsBatch(deviceCodes: string[], signal?: AbortSignal) {
-  const result: Record<string, LatestLocation> = {}
-  await Promise.all(deviceCodes.map(async (code) => {
-    try {
-      const { data } = await getLatestLocationApi(code, signal)
-      if (data) result[code] = data
-    } catch {
-      // 单台无定位或被取消时忽略，不影响其余设备
-    }
+/** 批量获取多台设备在时间区间内的历史轨迹点（返回以 deviceCode 为 key 的字典） */
+export function getBatchLocationHistoryApi(query: BatchLocationHistoryQuery, signal?: AbortSignal) {
+  const window = query.window ?? resolveTrackWindow(query.start, query.end)
+  return dataCenterRequest<ApiResponseData<RawBatchHistoryLocationMap>>({
+    url: "/location/batch-history",
+    method: "post",
+    data: {
+      deviceCodes: query.deviceCodes,
+      start: query.start,
+      end: query.end,
+      ...(window ? { window } : {})
+    },
+    ...(signal ? { signal } : {})
+  }).then(response => ({
+    ...response,
+    data: normalizeBatchHistoryLocations(response.data)
   }))
-  return result
 }

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { LatestLocation } from "@/common/apis/location"
+import type { LatestLocation } from "@/common/apis/location/type"
 import dayjs from "dayjs"
 import { getLatestLocationApi } from "@/common/apis/location"
 import { formatHybridAgo } from "@/common/utils/datetime"

@@ -1,4 +1,4 @@
-import type { LocationPoint } from "@/common/apis/location"
+import type { LocationPoint } from "@/common/apis/location/type"
 
 export type TrackPoint = LocationPoint
 

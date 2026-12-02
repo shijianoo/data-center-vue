@@ -3,7 +3,13 @@ import axios from "axios"
 import dayjs from "dayjs"
 import { computed, onUnmounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
-import { calcTrackDistanceKm, fetchLatestLocationsBatch, getLocationHistoryApi } from "@/common/apis/location"
+import {
+  calcTrackDistanceKm,
+  getBatchLatestLocationsApi,
+  getBatchLocationHistoryApi,
+  getLatestLocationApi,
+  getLocationHistoryApi
+} from "@/common/apis/location"
 import { getProjectByKeyApi } from "@/common/apis/projects"
 import { getDeviceModelStatisticsApi } from "@/common/apis/statistics/projects"
 import { getTenantDeviceByCodeApi } from "@/common/apis/statistics/tenants"
@@ -11,9 +17,9 @@ import { TRACK_COLORS } from "./track-types"
 
 /**
  * 轨迹查询状态管理：
- * 1. 加载设备列表并获取各设备当前最新经纬度
- * 2. 单设备入口自动查询近 7 天轨迹；切换预设周期自动刷新
- * 3. 使用标准 AbortController 取消未完成的旧请求，代码直观且便于后续无缝切换批量接口
+ * 1. 单设备查询调用单设备 GET 接口（/location/latest、/location/history）
+ * 2. 多设备场景自动调用批量 POST 接口（/location/batch-latest、/location/batch-history）
+ * 3. 使用标准 AbortController 在切换或清空时中断未完成的旧请求
  */
 export function useTrackQuery() {
   const route = useRoute()
@@ -67,6 +73,29 @@ export function useTrackQuery() {
     return { start: start.toISOString(), end: end.toISOString() }
   }
 
+  /** 获取最新定位：单台设备走单查询接口，多台设备走批量接口 */
+  async function loadLatestLocations(codes: string[]) {
+    if (!codes.length) return
+    const controller = new AbortController()
+    latestAbort = controller
+
+    try {
+      if (codes.length === 1) {
+        const { data } = await getLatestLocationApi(codes[0], controller.signal)
+        if (!controller.signal.aborted) {
+          latestPositions.value = data ? { [codes[0]]: data } : {}
+        }
+      } else {
+        const { data } = await getBatchLatestLocationsApi(codes, controller.signal)
+        if (!controller.signal.aborted) {
+          latestPositions.value = data
+        }
+      }
+    } catch {
+      // 最新位置获取失败或取消时不阻断历史轨迹查询交互
+    }
+  }
+
   /** 根据路由上下文加载设备列表，并拉取最新定位；单设备入口自动查询默认轨迹 */
   async function loadDevices() {
     latestAbort?.abort()
@@ -95,13 +124,7 @@ export function useTrackQuery() {
         activeCode.value = routeDevice
       }
 
-      if (devices.value.length) {
-        const controller = new AbortController()
-        latestAbort = controller
-        fetchLatestLocationsBatch(devices.value.map(d => d.deviceCode), controller.signal).then((map) => {
-          if (!controller.signal.aborted) latestPositions.value = map
-        })
-      }
+      void loadLatestLocations(devices.value.map(d => d.deviceCode))
 
       if (isDeviceMode.value && selectedCodes.value.length) {
         void queryTracks()
@@ -147,7 +170,7 @@ export function useTrackQuery() {
     }
   }
 
-  /** 并行查询已选设备的历史轨迹（后续后端提供批量历史接口时可在此处替换为单次请求） */
+  /** 查询历史轨迹：仅选单台设备时使用单查询接口，多台设备时使用批量接口 */
   async function queryTracks() {
     if (!selectedCodes.value.length) {
       notice.value = "请先选择要查看的设备"
@@ -159,52 +182,76 @@ export function useTrackQuery() {
       return
     }
 
+    const targetDevices = selectedCodes.value
+      .map(code => devices.value.find(item => item.deviceCode === code))
+      .filter((d): d is TrackDevice => Boolean(d))
+    if (!targetDevices.length) return
+
     queryAbort?.abort()
     const controller = new AbortController()
     queryAbort = controller
     queryLoading.value = true
     notice.value = ""
 
-    const targetDevices = selectedCodes.value
-      .map(code => devices.value.find(item => item.deviceCode === code))
-      .filter((d): d is TrackDevice => Boolean(d))
-
     for (const device of targetDevices) {
       states.value[device.deviceCode] = { device, status: "loading", points: [], distanceKm: 0 }
     }
 
-    await Promise.all(targetDevices.map(async (device) => {
-      const code = device.deviceCode
-      try {
-        const { data: points } = await getLocationHistoryApi({ deviceCode: code, start, end }, controller.signal)
+    try {
+      if (targetDevices.length === 1) {
+        const single = targetDevices[0]
+        const { data: points } = await getLocationHistoryApi(
+          { deviceCode: single.deviceCode, start, end },
+          controller.signal
+        )
         if (controller.signal.aborted) return
-        states.value[code] = {
-          device,
+        states.value[single.deviceCode] = {
+          device: single,
           status: points.length ? "success" : "empty",
           points,
           distanceKm: calcTrackDistanceKm(points)
         }
-      } catch (error) {
-        if (controller.signal.aborted || axios.isCancel(error)) return
-        states.value[code] = {
+      } else {
+        const { data: historyMap } = await getBatchLocationHistoryApi(
+          { deviceCodes: targetDevices.map(d => d.deviceCode), start, end },
+          controller.signal
+        )
+        if (controller.signal.aborted) return
+        for (const device of targetDevices) {
+          const points = historyMap[device.deviceCode] || []
+          states.value[device.deviceCode] = {
+            device,
+            status: points.length ? "success" : "empty",
+            points,
+            distanceKm: calcTrackDistanceKm(points)
+          }
+        }
+      }
+    } catch (error) {
+      if (controller.signal.aborted || axios.isCancel(error)) return
+      const errMsg = error instanceof Error ? error.message : "查询失败"
+      for (const device of targetDevices) {
+        states.value[device.deviceCode] = {
           device,
           status: "error",
           points: [],
           distanceKm: 0,
-          error: error instanceof Error ? error.message : "查询失败"
+          error: errMsg
         }
       }
-    }))
+    } finally {
+      if (!controller.signal.aborted) {
+        queryLoading.value = false
+      }
+    }
 
     if (controller.signal.aborted) return
-    queryLoading.value = false
-
     if (!states.value[activeCode.value || ""]?.points.length) {
       activeCode.value = selectedCodes.value.find(code => states.value[code]?.points.length) || selectedCodes.value[0] || null
     }
   }
 
-  /** 清空历史轨迹结果并直接中断未完成的旧请求，保留各设备当前最新位置标记 */
+  /** 清空历史轨迹结果并中断未完成的旧请求，保留各设备当前最新位置标记 */
   function clearTracks() {
     queryAbort?.abort()
     queryAbort = null
