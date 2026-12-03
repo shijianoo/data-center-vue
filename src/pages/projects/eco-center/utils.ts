@@ -1,6 +1,7 @@
 import type { AutoReviewStatus, IngestionSource, ManualReviewStatus } from "./types"
 
 import dayjs from "dayjs"
+import { getActiveEcoProjectConfig } from "./config/context"
 
 /** 自动审核状态的中文名称。 */
 export const autoReviewLabels: Record<string, string> = {
@@ -30,13 +31,19 @@ export const INTERNAL_SYSTEM_GROUP_KEYWORDS = ["系统", "GPS", "太阳能", "�
 
 /**
  * 判断指定参数组名称在当前用户身份下是否可见。
- * 只要当前用户为平台用户（isPlatformUser 为 truthy）即显示；非平台用户隐藏“系统”、“GPS”、“太阳能”等参数组。
+ * 只要当前用户为平台用户（isPlatformUser 为 truthy）即显示；非平台用户按项目配置（或默认关键词）隐藏内部系统类参数组。
  */
-export function isParameterGroupVisible(groupName?: string | null, isPlatformUser?: boolean | string): boolean {
+export function isParameterGroupVisible(
+  groupName?: string | null,
+  isPlatformUser?: boolean | string,
+  keywords?: string[]
+): boolean {
   if (!groupName) return false
   if (isPlatformUser) return true
+  const hiddenKeywords = keywords ?? getActiveEcoProjectConfig()?.filters?.internalGroupKeywords ?? INTERNAL_SYSTEM_GROUP_KEYWORDS
+  if (!hiddenKeywords.length) return true
   const lowerName = groupName.toLowerCase()
-  return !INTERNAL_SYSTEM_GROUP_KEYWORDS.some(kw => lowerName.includes(kw.toLowerCase()))
+  return !hiddenKeywords.some(kw => lowerName.includes(kw.toLowerCase()))
 }
 
 /**
@@ -44,10 +51,11 @@ export function isParameterGroupVisible(groupName?: string | null, isPlatformUse
  */
 export function filterVisibleParameterGroups<T extends { name?: string, parameterGroupName?: string }>(
   groups: T[],
-  isPlatformUser?: boolean | string
+  isPlatformUser?: boolean | string,
+  keywords?: string[]
 ): T[] {
   if (isPlatformUser) return groups
-  return groups.filter(g => isParameterGroupVisible(g.name ?? g.parameterGroupName, isPlatformUser))
+  return groups.filter(g => isParameterGroupVisible(g.name ?? g.parameterGroupName, isPlatformUser, keywords))
 }
 
 /** 报文/数据来源对应 Element Plus 标签类型。 */
@@ -200,12 +208,18 @@ export const parameterValueMap: Record<string, Record<string | number, string>> 
 export function displayMeasurementValue(
   cell: { valueText?: string | null, numericValue?: number | null } | null | undefined,
   column: { decimalPlaces?: number | null, code?: string, dataType?: string, isDerived?: boolean },
-  customValueMap: Record<string, Record<string | number, string>> = parameterValueMap
+  customValueMap?: Record<string, Record<string | number, string>>
 ) {
   if (!cell) return "—"
 
-  if (column.code && customValueMap[column.code]) {
-    const codeMap = customValueMap[column.code]
+  const activeFormatting = getActiveEcoProjectConfig()?.formatting
+  const mergedValueMap = customValueMap
+    ?? (activeFormatting?.parameterValueMap
+      ? { ...parameterValueMap, ...activeFormatting.parameterValueMap }
+      : parameterValueMap)
+
+  if (column.code && mergedValueMap[column.code]) {
+    const codeMap = mergedValueMap[column.code]
     const candidates = [cell.numericValue, cell.valueText].filter((val): val is string | number => val != null)
     for (const val of candidates) {
       if (val in codeMap) {
@@ -216,8 +230,11 @@ export function displayMeasurementValue(
 
   if (column.code === "waterQualityGrade" || column.dataType === "Enum" || column.isDerived) {
     return displayWaterQualityGrade(cell)
-  } else if (column.code === "HY0206") {
-    return (cell.numericValue! / 1000).toFixed(3)
+  }
+
+  const projectFormatted = activeFormatting?.customFormatValue?.(cell, column)
+  if (projectFormatted !== undefined) {
+    return projectFormatted
   }
 
   if (typeof column.decimalPlaces === "number" && column.decimalPlaces >= 0) {

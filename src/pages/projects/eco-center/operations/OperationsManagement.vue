@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import type { Component } from "vue"
+import type { OperationMenuKey } from "../config/types"
 import { Connection, DataAnalysis, Delete, Document, Files, Link, Location, Monitor, Tools } from "@element-plus/icons-vue"
 import { computed, defineAsyncComponent, markRaw, ref, shallowRef, watch } from "vue"
 import AsyncLoading from "@/common/components/AsyncLoading.vue"
 import { useUserStore } from "@/pinia/stores/user"
 import SideMenuLayout from "../components/SideMenuLayout.vue"
+import { useEcoProjectConfig } from "../config/context"
 
 const userStore = useUserStore()
+const { config } = useEcoProjectConfig()
 
 /** 运维管理菜单使用稳定、非响应式的图标组件引用。 */
 interface OperationMenuItem {
   /** 菜单唯一键。 */
-  key: string
+  key: OperationMenuKey
   /** 菜单名称。 */
   label: string
   /** Element Plus 图标组件。 */
@@ -40,22 +43,29 @@ const commonMenuItems: OperationMenuItem[] = [
 ]
 
 /**
- * 根据用户角色按权限分级计算可查看菜单列表：
+ * 根据用户角色与项目配置计算可查看菜单列表：
  * 1. isPlatformAdmin：最高权限，展示全部菜单
  * 2. isPlatformOps：次高权限，隐藏 parameters, stations, stationParameters
- * 3. 普通用户：仅展示 maintenance
+ * 3. 普通用户：仅在 allowTenantAccess !== false 时展示 maintenance
+ * 最后再按项目配置的 enabledMenus 白名单裁剪。
  */
 const menuItems = computed<OperationMenuItem[]>(() => {
+  const opsConfig = config.value?.operations
+  let roleItems: OperationMenuItem[]
+
   if (userStore.isPlatformAdmin) {
-    console.log("当前为平台管理员")
-    return [...platformAdminMenuItems, ...platformOpsMenuItems, ...commonMenuItems]
+    roleItems = [...platformAdminMenuItems, ...platformOpsMenuItems, ...commonMenuItems]
+  } else if (userStore.isPlatformOps) {
+    roleItems = [...platformOpsMenuItems, ...commonMenuItems]
+  } else {
+    roleItems = opsConfig?.allowTenantAccess === false ? [] : commonMenuItems
   }
-  if (userStore.isPlatformOps) {
-    console.log("当前为平台运维")
-    return [...platformOpsMenuItems, ...commonMenuItems]
+
+  if (opsConfig?.enabledMenus) {
+    const allowedSet = new Set(opsConfig.enabledMenus)
+    return roleItems.filter(item => allowedSet.has(item.key))
   }
-  console.log("当前为平台租户")
-  return commonMenuItems
+  return roleItems
 })
 
 const pages = {

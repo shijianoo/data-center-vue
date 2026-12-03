@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import { getTcpGatewayUrl } from "../apis"
 
-/** TCP Gateway 调试页面与 EcoCenter API 使用同一个服务端根地址。 */
-const gatewayUrl = getTcpGatewayUrl()
+/** TCP Gateway 调试页面与当前项目 EcoCenter API 使用同一个服务端根地址。 */
+const gatewayUrl = computed(() => getTcpGatewayUrl())
 const frameKey = ref(0)
 </script>
 

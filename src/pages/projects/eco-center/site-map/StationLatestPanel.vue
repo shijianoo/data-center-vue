@@ -6,7 +6,7 @@ import { formatHybridAgo } from "@/common/utils/datetime"
 import { useUserStore } from "@/pinia/stores/user"
 import { filterVisibleParameterGroups, formatWaterQualityGrade, waterQualityGradeTagType } from "../utils"
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** 当前选中的站点。 */
   station: Station
   /** 站点全部最新参数数据。 */
@@ -15,7 +15,14 @@ const props = defineProps<{
   mapItemGrade?: string
   /** 最新数据加载状态。 */
   loading: boolean
-}>()
+  /** 是否展示轨迹查询按钮。 */
+  showTrajectory?: boolean
+  /** 是否展示水质等级标签。 */
+  showWaterQualityGrade?: boolean
+}>(), {
+  showTrajectory: true,
+  showWaterQualityGrade: true
+})
 
 const emit = defineEmits<{ close: [], queryTrajectory: [range: [Date, Date]] }>()
 
@@ -56,7 +63,7 @@ function displayValue(value?: string, unit?: string) {
       <div class="title-left">
         <span class="station-name">{{ station.name }}</span>
         <el-tag
-          v-if="currentGrade"
+          v-if="showWaterQualityGrade && currentGrade"
           size="small"
           :type="waterQualityGradeTagType(currentGrade)"
           effect="light"
@@ -65,7 +72,7 @@ function displayValue(value?: string, unit?: string) {
         </el-tag>
       </div>
       <div class="header-actions">
-        <el-popover placement="bottom-end" width="320" trigger="click">
+        <el-popover v-if="showTrajectory" placement="bottom-end" width="320" trigger="click">
           <template #reference>
             <el-button size="small" type="primary" plain>
               查询轨迹

@@ -6,9 +6,11 @@ import { computed, onMounted, ref, watch } from "vue"
 import { useUserStore } from "@/pinia/stores/user"
 import { getApiErrorMessage, queryQualityControlData } from "../apis"
 import { useProjectOptions } from "../composables/useProjectOptions"
+import { useEcoProjectConfig } from "../config/context"
 import { displayTime, getWholeDayRange, toDayEndIso, toDayStartIso } from "../utils"
 
 const { stations, loadStations } = useProjectOptions()
+const { config } = useEcoProjectConfig()
 
 const stationId = ref<number | "">("")
 const dateRange = ref<[Date, Date]>(getWholeDayRange())
@@ -19,13 +21,13 @@ const records = ref<QualityControlDataRecord[]>([])
 
 const userStore = useUserStore()
 
-/** 仅展示 MN/编码为 NBA 开头的站点 */
-const nbaStations = computed(() => {
-  return stations.value.filter((s) => {
-    const mn = String(s.code || (s as any).mn || "")
-    return mn.toUpperCase().startsWith("NBA")
-  })
+/** 按项目配置过滤可展示的质控站点（未配置过滤函数时展示全部站点）。 */
+const qcStations = computed(() => {
+  const filterFn = config.value?.dataQuery?.qcStationFilter
+  return filterFn ? stations.value.filter(filterFn) : stations.value
 })
+
+const stationPlaceholder = computed(() => config.value?.dataQuery?.qcStationPlaceholder || "请选择站点")
 
 /** 固定的质控指标列定义 */
 const METRIC_COLUMNS = [
@@ -98,22 +100,17 @@ onMounted(async () => {
   optionsLoading.value = true
   try {
     await loadStations()
-    if (nbaStations.value.length > 0) {
-      stationId.value = nbaStations.value[0].id
+    if (qcStations.value.length > 0) {
+      stationId.value = qcStations.value[0].id
     }
   } finally {
     optionsLoading.value = false
   }
 })
 
-const minDate = new Date(2026, 8, 1)
-
-/// 禁用hm-ceshi能选择的时间范围
-function disabledDate(time: any) {
-  if (userStore.user?.userName === "hm-ceshi") {
-    return time.getTime() < minDate.getTime()
-  }
-  return false
+/** 按项目配置判断禁用日期。 */
+function disabledDate(time: Date) {
+  return config.value?.filters?.disabledDate?.(time, userStore) ?? false
 }
 </script>
 
@@ -124,12 +121,12 @@ function disabledDate(time: any) {
         <el-select
           v-model="stationId"
           filterable
-          placeholder="请选择NBA站点"
+          :placeholder="stationPlaceholder"
           style="width: 220px"
           :loading="optionsLoading"
         >
           <el-option
-            v-for="item in nbaStations"
+            v-for="item in qcStations"
             :key="item.id"
             :label="item.name"
             :value="item.id"

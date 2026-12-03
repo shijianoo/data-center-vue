@@ -8,9 +8,11 @@ import { useUserStore } from "@/pinia/stores/user"
 import { exportDataRates, getApiErrorMessage, getDataRates } from "../apis"
 import MobileTableZoom from "../components/MobileTableZoom.vue"
 import { useProjectOptions } from "../composables/useProjectOptions"
+import { useEcoProjectConfig } from "../config/context"
 import { displayRate, filterVisibleParameterGroups, getDefaultDateRange, toDayStartIso, toNextDayStartIso } from "../utils"
 
 const { stations, stationGroups, loadStations, loadStationGroups, stationById } = useProjectOptions()
+const { config } = useEcoProjectConfig()
 const userStore = useUserStore()
 
 const stationId = ref<number | "">("")
@@ -106,14 +108,9 @@ onMounted(async () => {
   if (list[0]) stationId.value = list[0].id
 })
 
-const minDate = new Date(2026, 8, 1)
-
-/// 禁用hm-ceshi能选择的时间范围
-function disabledDate(time: any) {
-  if (userStore.user?.userName === "hm-ceshi") {
-    return time.getTime() < minDate.getTime()
-  }
-  return false
+/** 按项目配置判断禁用日期。 */
+function disabledDate(time: Date) {
+  return config.value?.filters?.disabledDate?.(time, userStore) ?? false
 }
 </script>
 

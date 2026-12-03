@@ -3,6 +3,7 @@ import { ElMessage } from "element-plus"
 import { computed, ref } from "vue"
 import { useUserStore } from "@/pinia/stores/user"
 import { getApiErrorMessage, getParameterDefinitions, getStationParameterGroups, getStations } from "../apis"
+import { useEcoProjectConfig } from "../config/context"
 
 /**
  * 复用站点、参数定义和站点参数组选择数据。
@@ -10,6 +11,7 @@ import { getApiErrorMessage, getParameterDefinitions, getStationParameterGroups,
  */
 export function useProjectOptions() {
   const userStore = useUserStore()
+  const { config } = useEcoProjectConfig()
   const stations = ref<Station[]>([])
   const parameterDefinitions = ref<ParameterDefinition[]>([])
   const stationGroups = ref<StationParameterGroup[]>([])
@@ -24,15 +26,9 @@ export function useProjectOptions() {
     optionsLoading.value = true
     try {
       const { data } = await getStations()
-      let filteredStations = data.items ?? []
-
-      if (!userStore.isPlatformUser) {
-        filteredStations = filteredStations.filter(station => station.code !== "26300")
-      }
-
-      stations.value = userStore.user?.userName === "hm-ceshi"
-        ? filteredStations.filter(station => station.code.startsWith("NBA") || station.code.startsWith("LQ"))
-        : filteredStations
+      const rawStations = data.items ?? []
+      const filterStations = config.value?.filters?.filterStations
+      stations.value = filterStations ? filterStations(rawStations, userStore) : rawStations
 
       return stations.value
     } catch (error) {

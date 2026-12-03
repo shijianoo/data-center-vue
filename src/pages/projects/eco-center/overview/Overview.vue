@@ -3,8 +3,12 @@ import type { OverviewDataQuality, OverviewPlatform, OverviewStation } from "../
 import { ElMessage } from "element-plus"
 import { computed, onMounted, ref } from "vue"
 import { formatDateTime, formatHybridAgo } from "@/common/utils/datetime"
+import { useUserStore } from "@/pinia/stores/user"
 import { getApiErrorMessage, getOverviewDataQuality, getOverviewPlatform, getOverviewStations } from "../apis"
+import { useEcoProjectConfig } from "../config/context"
 
+const userStore = useUserStore()
+const { config } = useEcoProjectConfig()
 const platform = ref<OverviewPlatform>()
 const stations = ref<OverviewStation[]>([])
 const quality = ref<OverviewDataQuality>()
@@ -13,8 +17,10 @@ const refreshedAt = ref("")
 
 const servers = computed(() => platform.value?.servers ?? [])
 const clients = computed(() => servers.value.flatMap(server => server.clients.map(client => ({ ...client, serverName: server.name }))))
-// 初始化数据中的测试站点不参与运行总览展示及上报统计。
-const visibleStations = computed(() => stations.value.filter(station => station.code !== "26300"))
+const visibleStations = computed(() => {
+  const filterFn = config.value?.overview?.filterStations
+  return filterFn ? filterFn(stations.value, userStore) : stations.value
+})
 // 仅统计启用站点的已配置周期参数组；无接收记录也计入分母。
 const monitoredGroups = computed(() => visibleStations.value
   .filter(station => station.configuredStatus === "Active")

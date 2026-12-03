@@ -8,10 +8,13 @@ import { exportMeasurements, getApiErrorMessage, queryMeasurementAutoReviewResul
 import AutoReviewDialog from "../components/AutoReviewDialog.vue"
 import QueryFilter from "../components/QueryFilter.vue"
 import { useProjectOptions } from "../composables/useProjectOptions"
+import { useEcoProjectConfig } from "../config/context"
 import { autoReviewLabels, autoReviewTagType, displayIngestionSource, displayMeasurementValue, displayParameterLabel, displayTime, getWholeDayRange, ingestionSourceTagType, toDayEndIso, toDayStartIso } from "../utils"
 
 const { stations, stationGroups, loadStations, loadStationGroups, stationById, groupById } = useProjectOptions()
+const { config } = useEcoProjectConfig()
 const userStore = useUserStore()
+const showGranularity = computed(() => config.value?.dataQuery?.showGranularity ?? true)
 const stationId = ref<number | "">("")
 const groupId = ref<number | "">("")
 const dateRange = ref<[Date, Date]>(getWholeDayRange())
@@ -55,16 +58,15 @@ watch(stationId, async (value) => {
   await search()
 })
 
-/** 组装所有查询/导出共用的请求体。只在参数组名称包含“水质”且站点编号以“26”开头时带入 includeWaterQualityGrade 为 true。 */
+/** 组装所有查询/导出共用的请求体，由项目配置决定是否带入水质等级派生列。 */
 function buildRequest() {
   if (!stationId.value || !groupId.value) {
     ElMessage.warning("请选择站点和参数组")
     return null
   }
   const currentStation = typeof stationId.value === "number" ? stationById.value.get(stationId.value) : undefined
-  const stationCode = String(currentStation?.code || (currentStation as any)?.mn || "")
   const currentGroup = groupById.value.get(groupId.value) || stationGroups.value.find(g => g.id === groupId.value)
-  const isWaterQualityGroup = (currentGroup?.name?.includes("水质") ?? false) && stationCode.startsWith("26")
+  const includeWaterQualityGrade = config.value?.dataQuery?.enableWaterQualityGrade?.(currentStation, currentGroup) ?? false
 
   return {
     stationId: stationId.value,
@@ -73,7 +75,7 @@ function buildRequest() {
     from: toDayStartIso(dateRange.value[0]),
     to: toDayEndIso(dateRange.value[1]),
     granularity: granularity.value,
-    includeWaterQualityGrade: isWaterQualityGroup
+    includeWaterQualityGrade
   }
 }
 
@@ -296,6 +298,7 @@ function scrollToBottom() {
       v-model:granularity="granularity"
       :stations="stations"
       :groups="stationGroups"
+      :show-granularity="showGranularity"
       :loading="loading"
       @search="search"
     >

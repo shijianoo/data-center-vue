@@ -5,11 +5,11 @@ import maplibregl from "maplibre-gl"
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue"
 import MapStyleSwitcher from "@/common/components/MapStyleSwitcher/index.vue"
 import { maplibreStyle } from "@/common/utils/tianditu-constants"
-import { useUserStore } from "@/pinia/stores/user.ts"
-import { createCirclePolygon } from "../../liangwan-1/DeviceLocation/map-utils"
-import { createMarkerEl } from "../../liangwan-1/DeviceLocation/marker"
+import { useUserStore } from "@/pinia/stores/user"
 import { getApiErrorMessage, getStationLatestMeasurements, getStationMap, getStationTrajectory } from "../apis"
+import { useEcoProjectConfig } from "../config/context"
 import { formatWaterQualityGrade, toDayEndIso, toDayStartIso, waterQualityGradeTagType } from "../utils"
+import { createCirclePolygon, createMarkerEl } from "./map-helpers"
 import StationLatestPanel from "./StationLatestPanel.vue"
 import "maplibre-gl/dist/maplibre-gl.css"
 
@@ -28,6 +28,7 @@ interface LocatedStation {
 }
 
 const userStore = useUserStore()
+const { config } = useEcoProjectConfig()
 const mapContainer = ref<HTMLElement>()
 const map = shallowRef<maplibregl.Map | null>(null)
 const markerMap = shallowRef(new Map<number, maplibregl.Marker>())
@@ -35,6 +36,10 @@ const locatedStations = ref<LocatedStation[]>([])
 const selectedStationId = ref<number | null>(null)
 const loading = ref(false)
 const detailLoading = ref(false)
+
+const showGeofence = computed(() => config.value?.siteMap?.showGeofence ?? true)
+const showTrajectory = computed(() => config.value?.siteMap?.showTrajectory ?? true)
+const showWaterQualityGrade = computed(() => config.value?.siteMap?.showWaterQualityGrade ?? true)
 
 const selectedItem = computed(() => locatedStations.value.find(item => item.station.id === selectedStationId.value))
 
@@ -44,11 +49,9 @@ async function loadStations() {
   loading.value = true
   try {
     const { data } = await getStationMap()
-    let filteredStations = data ?? []
-
-    if (!userStore.isPlatformUser) {
-      filteredStations = filteredStations.filter(station => station.station.code !== "26300")
-    }
+    const rawStations = data ?? []
+    const filterMapStations = config.value?.filters?.filterMapStations
+    const filteredStations = filterMapStations ? filterMapStations(rawStations, userStore) : rawStations
 
     locatedStations.value = filteredStations.map((item) => {
       const hasLatest
@@ -61,7 +64,9 @@ async function loadStations() {
       }
     })
     renderMarkers()
-    drawGeofences(data)
+    if (showGeofence.value) {
+      drawGeofences(filteredStations)
+    }
   } catch (error) {
     ElMessage.error(getApiErrorMessage(error, "站点地图加载失败"))
   } finally {
@@ -76,11 +81,14 @@ function renderMarkers() {
   markerMap.value.forEach(marker => marker.remove())
   markerMap.value.clear()
   const bounds = new maplibregl.LngLatBounds()
+  const customMarkerColor = config.value?.siteMap?.getMarkerColor
 
   locatedStations.value.forEach((item) => {
     if (item.longitude == null || item.latitude == null) return
 
-    const color = item.station.name.includes("岸基站") ? "#10b981" : "#3b82f6"
+    const color = customMarkerColor
+      ? customMarkerColor(item.station)
+      : (item.station.name.includes("岸基站") ? "#10b981" : "#3b82f6")
     const labelText = item.station.name
 
     const element = createMarkerEl(color, labelText)
@@ -256,8 +264,8 @@ onMounted(() => {
   map.value = new maplibregl.Map({
     container: mapContainer.value,
     style: maplibreStyle as any,
-    center: [121.9, 29.5],
-    zoom: 9
+    center: config.value?.siteMap?.defaultCenter ?? [121.9, 29.5],
+    zoom: config.value?.siteMap?.defaultZoom ?? 9
   })
   map.value.on("load", loadStations)
   // 点击底图空白区域收起详情；Marker 的 DOM 事件会停止冒泡。
@@ -298,7 +306,7 @@ onUnmounted(() => {
             <small>{{ item.station.code || item.station.id }}</small>
           </span>
           <el-tag
-            v-if="item.waterQualityGrade"
+            v-if="showWaterQualityGrade && item.waterQualityGrade"
             size="small"
             :type="waterQualityGradeTagType(item.waterQualityGrade)"
           >
@@ -316,6 +324,8 @@ onUnmounted(() => {
         :latest="selectedItem.latest"
         :map-item-grade="selectedItem.waterQualityGrade"
         :loading="detailLoading"
+        :show-trajectory="showTrajectory"
+        :show-water-quality-grade="showWaterQualityGrade"
         @close="selectedStationId = null"
         @query-trajectory="queryAndDrawTrajectory"
       />

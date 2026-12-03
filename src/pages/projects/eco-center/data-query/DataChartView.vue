@@ -10,11 +10,14 @@ import VChart from "vue-echarts"
 import { getApiErrorMessage, queryMeasurementSeries } from "../apis"
 import QueryFilter from "../components/QueryFilter.vue"
 import { useProjectOptions } from "../composables/useProjectOptions"
+import { useEcoProjectConfig } from "../config/context"
 import { getWholeDayRange, toDayEndIso, toDayStartIso } from "../utils"
 
 echarts.use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent, DataZoomComponent, ToolboxComponent])
 
 const { stations, stationGroups, loadStations, loadStationGroups, stationById } = useProjectOptions()
+const { config } = useEcoProjectConfig()
+const showGranularity = computed(() => config.value?.dataQuery?.showGranularity ?? true)
 const stationId = ref<number | "">("")
 const groupId = ref<number | "">("")
 const dateRange = ref<[Date, Date]>(getWholeDayRange())
@@ -103,6 +106,7 @@ onMounted(async () => {
       v-model:granularity="granularity"
       :stations="stations"
       :groups="stationGroups"
+      :show-granularity="showGranularity"
       :loading="loading"
       @search="search"
     />

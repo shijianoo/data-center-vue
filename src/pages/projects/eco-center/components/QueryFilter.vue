@@ -3,6 +3,7 @@ import type { Granularity, Station } from "../types"
 import { computed, nextTick, watch } from "vue"
 import { formatHybridAgo } from "@/common/utils/datetime"
 import { useUserStore } from "@/pinia/stores/user"
+import { useEcoProjectConfig } from "../config/context"
 import { filterVisibleParameterGroups } from "../utils"
 
 const props = withDefaults(defineProps<{
@@ -33,6 +34,7 @@ const emit = defineEmits<{
 }>()
 
 const userStore = useUserStore()
+const { config } = useEcoProjectConfig()
 
 /** 当前选中的站点实体 */
 const currentStation = computed(() => props.stations.find(s => s.id === props.stationId))
@@ -70,14 +72,9 @@ function handleTabChange(value: import("element-plus").TabPaneName) {
   })
 }
 
-const minDate = new Date(2026, 8, 1)
-
-/// 禁用hm-ceshi能选择的时间范围
-function disabledDate(time: any) {
-  if (userStore.user?.userName === "hm-ceshi") {
-    return time.getTime() < minDate.getTime()
-  }
-  return false
+/** 按项目配置判断禁用日期。 */
+function disabledDate(time: Date) {
+  return config.value?.filters?.disabledDate?.(time, userStore) ?? false
 }
 </script>
 
