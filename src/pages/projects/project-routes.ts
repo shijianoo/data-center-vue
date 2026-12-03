@@ -13,7 +13,7 @@ export function getProjectRoutes(project: Project): RouteRecordRaw[] {
     return getNingboHKYRoute(project)
   } else if (project.projectCode === "QHH0148-2026184-2") {
     return getLiangWanRoute(project)
-  } else if (project.projectCode === "zhoushan-eco-center") {
+  } else if (project.projectCode === "QHH0148-2026338") {
     return getZhoushanLtRoute(project)
   } else if (project.projectCode === "test-eco-center") {
     return getTestEcoCenterRoute(project)
