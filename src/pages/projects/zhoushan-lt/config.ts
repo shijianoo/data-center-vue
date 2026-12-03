@@ -5,7 +5,7 @@ import type { EcoProjectConfig } from "../eco-center"
  * 仅保留「站点地图」「数据查询（数据列表 + 历史曲线）」，「运维管理」仅平台运维/管理员可见。
  */
 export const zhoushanLtConfig: EcoProjectConfig = {
-  projectCode: "zhoushan-eco-center",
+  projectCode: "QHH0148-2026338",
   routeNamePrefix: "ZhoushanLt",
   logoTitle: project => ({
     primary: project.name || "舟山市海洋蓝碳监测浮标",
