@@ -159,7 +159,7 @@ onMounted(() => fetchMeteo(1))
               {{ fmt(row.airTemp) }}
             </template>
           </el-table-column>
-          <el-table-column label="湿度 (%RH)" min-width="100" align="right">
+          <el-table-column label="湿度 (%)" min-width="100" align="right">
             <template #default="{ row }">
               {{ fmt(row.rh, 0) }}
             </template>
@@ -184,7 +184,7 @@ onMounted(() => fetchMeteo(1))
               {{ fmt(row.waterTemp) }}
             </template>
           </el-table-column>
-          <el-table-column label="盐度 (psu)" min-width="100" align="right">
+          <el-table-column label="盐度 (ppt)" min-width="100" align="right">
             <template #default="{ row }">
               {{ fmt(row.salinity) }}
             </template>
@@ -204,7 +204,6 @@ onMounted(() => fetchMeteo(1))
               {{ fmt(row.wavePeriod) }}
             </template>
           </el-table-column>
-          <el-table-column prop="uploadChannel" label="上传通道" min-width="90" align="center" />
         </el-table>
       </template>
 
@@ -237,7 +236,7 @@ onMounted(() => fetchMeteo(1))
               {{ fmt(row.toc) }}
             </template>
           </el-table-column>
-          <el-table-column label="油含量 (mg/L)" min-width="120" align="right">
+          <el-table-column label="油含量 (ppm)" min-width="120" align="right">
             <template #default="{ row }">
               {{ fmt(row.oil) }}
             </template>
@@ -247,7 +246,7 @@ onMounted(() => fetchMeteo(1))
               {{ fmt(row.waterTemp) }}
             </template>
           </el-table-column>
-          <el-table-column label="盐度 (psu)" min-width="100" align="right">
+          <el-table-column label="盐度 (ppt)" min-width="100" align="right">
             <template #default="{ row }">
               {{ fmt(row.salinity) }}
             </template>
@@ -267,7 +266,6 @@ onMounted(() => fetchMeteo(1))
               {{ fmt(row.turb) }}
             </template>
           </el-table-column>
-          <el-table-column prop="uploadChannel" label="上传通道" min-width="90" align="center" />
         </el-table>
       </template>
 
@@ -290,27 +288,27 @@ onMounted(() => fetchMeteo(1))
               {{ formatDateTime(row.receiveTime) }}
             </template>
           </el-table-column>
-          <el-table-column label="亚硝酸盐 (μmol/L)" width="160" align="right">
+          <el-table-column label="亚硝酸盐 (mg/L)" width="160" align="right">
             <template #default="{ row }">
               {{ fmt(row.nitrite) }}
             </template>
           </el-table-column>
-          <el-table-column label="硝酸盐 (μmol/L)" width="150" align="right">
+          <el-table-column label="硝酸盐 (mg/L)" width="150" align="right">
             <template #default="{ row }">
               {{ fmt(row.nitrate) }}
             </template>
           </el-table-column>
-          <el-table-column label="磷酸盐 (μmol/L)" width="150" align="right">
+          <el-table-column label="磷酸盐 (mg/L)" width="150" align="right">
             <template #default="{ row }">
               {{ fmt(row.phosphate) }}
             </template>
           </el-table-column>
-          <el-table-column label="硅酸盐 (μmol/L)" width="150" align="right">
+          <el-table-column label="硅酸盐 (mg/L)" width="150" align="right">
             <template #default="{ row }">
               {{ fmt(row.silicate) }}
             </template>
           </el-table-column>
-          <el-table-column label="氨氮 (μmol/L)" width="140" align="right">
+          <el-table-column label="氨氮 (mg/L)" width="140" align="right">
             <template #default="{ row }">
               {{ fmt(row.ammoniaNitrogen) }}
             </template>

@@ -195,22 +195,22 @@ onMounted(() => fetchMeteo("002", 1))
               {{ formatDateTime(row.receiveTime) }}
             </template>
           </el-table-column>
-          <el-table-column prop="longitude" label="经度" width="100" align="right" />
-          <el-table-column prop="latitude" label="纬度" width="100" align="right" />
-          <el-table-column prop="batteryVoltage" label="电池电压" width="100" align="right" />
+          <el-table-column prop="longitude" label="经度 (°)" width="100" align="right" />
+          <el-table-column prop="latitude" label="纬度 (°)" width="100" align="right" />
+          <el-table-column prop="batteryVoltage" label="电池电压 (V)" width="100" align="right" />
           <el-table-column prop="windSpd" label="风速 (m/s)" width="100" align="right" />
           <el-table-column prop="windDir" label="风向 (°)" width="90" align="right" />
           <el-table-column prop="airTemp" label="气温 (°C)" width="95" align="right" />
-          <el-table-column prop="rh" label="湿度 (%RH)" width="100" align="right" />
+          <el-table-column prop="rh" label="湿度 (%)" width="100" align="right" />
           <el-table-column prop="pressure" label="气压 (hPa)" width="100" align="right" />
           <el-table-column prop="rain" label="降雨 (mm)" width="100" align="right" />
-          <el-table-column prop="visibility" label="能见度" width="90" align="right" />
-          <el-table-column prop="azimuth" label="方位" width="90" align="right" />
+          <el-table-column prop="visibility" label="能见度 (m)" width="90" align="right" />
+          <el-table-column prop="azimuth" label="方位 (°)" width="90" align="right" />
           <el-table-column prop="waveDir" label="波向 (°)" width="90" align="right" />
           <el-table-column prop="waveHeight" label="波高 (m)" width="90" align="right" />
           <el-table-column prop="wavePeriod" label="波周期 (s)" width="100" align="right" />
-          <el-table-column prop="flowSped" label="流速" width="100" align="right" />
-          <el-table-column prop="flowDir" label="流向" width="100" align="right" />
+          <el-table-column prop="flowSped" label="流速 (cm/s)" width="100" align="right" />
+          <el-table-column prop="flowDir" label="流向 (°)" width="100" align="right" />
         </el-table>
       </template>
 
@@ -234,14 +234,14 @@ onMounted(() => fetchMeteo("002", 1))
             </template>
           </el-table-column>
           <el-table-column prop="cod" label="COD (mg/L)" width="110" align="right" />
-          <el-table-column prop="oil" label="水中油" width="110" align="right" />
-          <el-table-column prop="cO2" label="二氧化碳" width="110" align="right" />
+          <el-table-column prop="oil" label="水中油 (ppm)" width="110" align="right" />
+          <el-table-column prop="cO2" label="二氧化碳 (ppm)" width="110" align="right" />
           <el-table-column prop="waterTemp" label="水温 (°C)" width="95" align="right" />
-          <el-table-column prop="salinity" label="盐度 (psu)" width="100" align="right" />
+          <el-table-column prop="salinity" label="盐度 (ppt)" width="100" align="right" />
           <el-table-column prop="ph" label="pH" width="80" align="right" />
           <el-table-column prop="do" label="溶解氧 (mg/L)" width="125" align="right" />
           <el-table-column prop="turb" label="浊度 (NTU)" width="110" align="right" />
-          <el-table-column prop="chlorophyllA" label="叶绿素a" width="90" align="center" />
+          <el-table-column prop="chlorophyllA" label="叶绿素a (μg/L)" width="90" align="center" />
         </el-table>
       </template>
 
@@ -264,13 +264,13 @@ onMounted(() => fetchMeteo("002", 1))
               {{ formatDateTime(row.receiveTime) }}
             </template>
           </el-table-column>
-          <el-table-column prop="nitrite" label="亚硝酸盐" width="160" align="right" />
-          <el-table-column prop="nitrate" label="硝酸盐" width="160" align="right" />
-          <el-table-column prop="phosphate" label="磷酸盐" width="160" align="right" />
-          <el-table-column prop="silicate" label="硅酸盐" width="160" align="right" />
-          <el-table-column prop="ammoniaNitrogen" label="氨氮" width="160" align="right" />
-          <el-table-column prop="totalNitrogen" label="总氮" width="160" align="right" />
-          <el-table-column prop="totalPhosphorus" label="总磷" width="160" align="right" />
+          <el-table-column prop="nitrite" label="亚硝酸盐 (mg/L)" width="160" align="right" />
+          <el-table-column prop="nitrate" label="硝酸盐 (mg/L)" width="160" align="right" />
+          <el-table-column prop="phosphate" label="磷酸盐 (mg/L)" width="160" align="right" />
+          <el-table-column prop="silicate" label="硅酸盐 (mg/L)" width="160" align="right" />
+          <el-table-column prop="ammoniaNitrogen" label="氨氮 (mg/L)" width="160" align="right" />
+          <el-table-column prop="totalNitrogen" label="总氮 (mg/L)" width="160" align="right" />
+          <el-table-column prop="totalPhosphorus" label="总磷 (mg/L)" width="160" align="right" />
         </el-table>
       </template>
     </div>
