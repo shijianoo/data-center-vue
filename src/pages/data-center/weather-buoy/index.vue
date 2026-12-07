@@ -3,6 +3,7 @@ import type { BuoyData } from "./apis/type"
 import { ref, watch } from "vue"
 import { selectDateRange } from "@/common/composables/useDateRangeSelector"
 import { useSerialNumberSelection } from "@/common/hooks/useSerialNumberSelection"
+import { formatNumber } from "@/common/utils/data-parse"
 import { formatDateTime } from "@/common/utils/datetime"
 import { buildDownloadUrl, downloadFile } from "@/common/utils/download"
 import { API_BASE_URL, getWeatherBuoyDataNew } from "./apis"
@@ -328,7 +329,7 @@ async function handleDownload() {
             <div class="data-item">
               <div>进水状态：{{ scope.row.waterIngressStatus }}</div>
               <div>主板温度：{{ scope.row.boardTemperature }} ℃</div>
-              <div>电源电压：{{ scope.row.supplyVoltage }} V</div>
+              <div>电源电压：{{ formatNumber(scope.row.supplyVoltage, 1) }} V</div>
               <div>横滚角：{{ scope.row.attitudeRollAngle }} °</div>
               <div>俯仰角：{{ scope.row.attitudePitchAngle }} °</div>
               <div>方位角：{{ scope.row.attitudeBearingAngle }} °</div>

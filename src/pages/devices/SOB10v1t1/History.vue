@@ -3,7 +3,7 @@ import type { Device } from "@/common/apis/devices/type"
 import { buildDownloadExcelByRangeUrl } from "@/common/apis/data-download"
 import { selectDateRange } from "@/common/composables/useDateRangeSelector"
 import { useHistoryDataQuery } from "@/common/hooks/useHistoryDataQuery"
-import { parseLeakStatus } from "@/common/utils/data-parse"
+import { formatNumber, parseLeakStatus } from "@/common/utils/data-parse"
 import { formatDateTime } from "@/common/utils/datetime"
 import { downloadFile } from "@/common/utils/download"
 import TenantBreadcrumb from "@/layouts/components/TenantHeader/TenantBreadcrumb.vue"
@@ -101,17 +101,17 @@ async function handleDownload() {
               </td>
               <td>
                 <span class="value">
-                  {{ row.lon }}
+                  {{ formatNumber(row.lon, 4) }}
                 </span>
               </td>
               <td>
                 <span class="value">
-                  {{ row.lat }}
+                  {{ formatNumber(row.lat, 4) }}
                 </span>
               </td>
               <td>
                 <span class="value">
-                  {{ row.temp_wat }}
+                  {{ formatNumber(row.temp_wat, 2) }}
                 </span>
               </td>
               <td>
@@ -121,7 +121,7 @@ async function handleDownload() {
               </td>
               <td>
                 <span class="value">
-                  {{ row.ubatt }}
+                  {{ formatNumber(row.ubatt, 1) }}
                 </span>
               </td>
               <td>
