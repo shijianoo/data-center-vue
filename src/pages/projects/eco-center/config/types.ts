@@ -70,6 +70,8 @@ export interface EcoApiConfig {
 }
 
 export interface EcoDataQueryConfig {
+  /** 默认范围 */
+  defaultDayRange?: number
   /** 启用的二级菜单及顺序，默认 ["list", "chart"]。 */
   tabs?: DataQueryTabKey[]
   /** 是否显示时间粒度选择器，默认 true。 */

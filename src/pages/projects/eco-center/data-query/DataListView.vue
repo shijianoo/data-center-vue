@@ -17,7 +17,7 @@ const userStore = useUserStore()
 const showGranularity = computed(() => config.value?.dataQuery?.showGranularity ?? true)
 const stationId = ref<number | "">("")
 const groupId = ref<number | "">("")
-const dateRange = ref<[Date, Date]>(getWholeDayRange())
+const dateRange = ref<[Date, Date]>(getWholeDayRange(config.value?.dataQuery?.defaultDayRange ?? 5))
 const granularity = ref<Granularity>("Raw")
 const result = ref<MeasurementTableResult>()
 const loading = ref(false)
@@ -54,7 +54,7 @@ watch(stationId, async (value) => {
   groupId.value = defaultGroupId
   result.value = undefined
   if (!station || !defaultGroupId) return
-  dateRange.value = getWholeDayRange()
+  dateRange.value = getWholeDayRange(config.value?.dataQuery?.defaultDayRange ?? 5)
   await search()
 })
 

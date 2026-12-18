@@ -25,6 +25,7 @@ export const zhoushanLtConfig: EcoProjectConfig = {
     }
   ],
   dataQuery: {
+    defaultDayRange: 1,
     tabs: ["list", "chart"],
     showGranularity: true
   },
